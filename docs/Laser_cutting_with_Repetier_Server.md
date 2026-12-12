@@ -9,22 +9,33 @@ This guide covers laser cutting and vector (line) engraving with Repetier-Server
  * `M42 L1`: turn the laser on and hold it at 1 %, as a low-power aiming dot. `M42 L0` turns it off.
  * Arcs (`G2`/`G3`) only fire the laser on their first segment, so they must be converted to straight lines.
 
-`tools/boxzy_laser.py` converts G-code from standard laser software into this form.
+The [BoXZY LightBurn device](../config/BoXZY-LightBurn.lbdev) generates this format directly. LightBurn saves the file and Repetier-Server controls the machine over USB. Do not run the converter on this profile’s output.
 
 **Laser safety.** BoXZY's laser is a 2 W, 445 nm (blue) Class 4 diode. Everyone within sight of the machine must wear laser safety glasses rated for 445 nm whenever the laser is on, even at 1 %. Never put your hands in BoXZY while the laser is on. Never leave a cut unattended. Cutting starts fires; keep an extinguisher nearby and ventilate the fumes. Never laser PVC or vinyl.
 
 ## Step 1 — Design and generate G-code
 
- * Use any laser software that outputs GRBL- or Marlin-style G-code: LightBurn (GRBL device), LaserGRBL, Inkscape with a laser plugin, Fusion 360 with a laser post, and so on.
+ * In LightBurn’s Laser window, choose **Devices → Import**, select `config/BoXZY-LightBurn.lbdev`, and confirm with **OK**. Select **BoXZY Laser (G-code Export)** in the device list.
+ * Check for a 165 × 165 mm workspace, lower-left origin, **S-value max** of 100 and Z disabled. Choose **Start From → Absolute Coords** and place the design’s lower-left corner at X0 Y0. Any workspace offset adds to the origin set in Step 4. Check that the full design fits the remaining travel.
  * Set the job origin to the bottom-left of the design, with absolute coordinates in millimeters.
  * **Orientation:** BoXZY's X axis runs front ↔ back (+X toward the front) and Y runs left ↔ right (+Y to the right). The design's bottom-left lands at the back-left corner of your origin. The design's right side points to the machine's front, and its top points to the machine's right, so it reads correctly from the machine's left side. To read it from the front, rotate the design 90° counter-clockwise in the laser software before exporting.
- * Turn off arc output if the software has that option. The converter linearizes arcs anyway.
+ * Use straight segments for curves. Choose **Save GCode** and save as `design.gcode`.
  * Use cutting (line) operations. Image or raster engraving is supported by the converter but produces very large files.
  * Starting points on a 2 W diode: 100 % power, 200–400 mm/min, multiple passes for thicker material. Test on scrap first. Clear acrylic and other clear or blue materials do not absorb 445 nm light.
 
-## Step 2 — Convert the G-code
+## Step 2 — Check the export
 
-On a computer with this repository checked out:
+Before the first job, export a small rectangle in Line mode at 25% power and 300 mm/min. Open the file in a text editor without running it.
+
+ * Look for `M42 L0`, `G21` and `G90` at startup. Travel moves should use `G0` without laser power.
+ * Each side should have its own `G1` with X and Y coordinates, `F300` and `L25`, including consecutive sides at the same power. The file should finish with `M400` followed by `M42 L0`.
+ * Stop if these checks fail or the file includes homing, Z movement, arcs, relative moves, `M3`/`M4` or spindle power words (`S`). Check the selected device and [Custom GCode templates](https://docs.lightburnsoftware.com/latest/Reference/DeviceSettings/CustomGCode/).
+
+Export the actual job and check its coordinates and power before continuing to Step 3.
+
+### Optional conversion for other devices
+
+Only for standard GRBL or Marlin output from other profiles or software, run the following from the repository root.
 
 ```sh
 python3 tools/boxzy_laser.py design.gcode -o design.boxzy.gcode
@@ -50,13 +61,13 @@ python3 tools/boxzy_laser.py design.gcode -o design.boxzy.gcode
 
 ## Step 5 — Upload and run
 
- * Upload `design.boxzy.gcode` to Repetier-Server.
- * Optional dry run: make a copy of the file with the `L` words removed (for example `sed 's/ L[0-9.]*//' design.boxzy.gcode > dry.gcode`). Run it to check the path without firing the laser, then send `G1 X0 Y0` to return to the origin.
+ * Upload LightBurn’s `design.gcode` (or `design.boxzy.gcode` for the optional converter) to Repetier-Server.
+ * For a dry run, make a copy with all cut powers set to zero (`sed 's/ L[0-9.]*/ L0/g' design.gcode > dry.gcode`). Verify that only zero power remains. Run it to check the path without firing the laser, then send `G1 X0 Y0` to return to the origin.
  * Everyone in the room puts on laser safety glasses. Start the job and stay with the machine.
  * To stop: use the physical e-stop, or Repetier-Server's emergency stop (`M112`), which turns the laser off immediately.
 
 ## Step 6 — Finish
 
- * The converted file ends with `M42 L0`, so the laser is off when the job ends.
+ * The job file ends with `M42 L0`, so the laser is off when the job ends.
  * Let the material cool and the smoke clear before opening up. Wipe carbon residue off with a dry cloth.
  * Remove the Laser Head before fitting another attachment or homing with material in the machine.

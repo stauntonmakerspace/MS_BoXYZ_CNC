@@ -1,0 +1,48 @@
+{
+    "DeviceList": [
+        {
+            "DisplayName": "BoXZY Laser (G-code Export)",
+            "GUID": "F2j8mQ4zKs",
+            "Name": "Custom GCode",
+            "ProfilePath": "Custom GCode",
+            "Type": "Serial",
+            "Width": 165,
+            "Height": 165,
+            "MirrorX": false,
+            "MirrorY": false,
+            "HomeOnStartup": false,
+            "Settings": {
+                "AllowComms": false,
+                "CommentChars": ";",
+                "EnableBoundsCheck": true,
+                "EnableZ": false,
+                "ForceSValueOutput": true,
+                "GCodeFlavor": "grbl",
+                "IsTextBased": true,
+                "LaserFire_Enable": false,
+                "LaserFrame_Enable": false,
+                "LastExportExt": "gcode",
+                "S_Scale": 100,
+                "SuppressComments": false,
+                "ToolStateIsAutomatic": true,
+                "UseG0ForOverscan": true,
+                "VariableLaserPower": true,
+                "GCodeBlocks": {
+                    "air_off": "; Air assist off",
+                    "air_on": "; Air assist on",
+                    "end_cmd": "M400\nM42 L0",
+                    "fire_off": "M42 L0",
+                    "fire_on": "; Laser power is set on cut moves",
+                    "move_cut": "G1 X{x} Y{y} F{speed} L{power}",
+                    "move_rapid": "G0 X{x} Y{y} F1200",
+                    "safe_rapid": "G0 X{x} Y{y} F1200",
+                    "pierce": "; Stationary firing disabled",
+                    "raster": "G1 X{x} Y{y} F{speed} L{power}",
+                    "start_user": "M42 L0\nG21\nG90",
+                    "tool_off": "; Laser switches off after each cut move",
+                    "tool_on": "; Laser power is set on cut moves"
+                }
+            }
+        }
+    ]
+}
