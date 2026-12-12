@@ -1,0 +1,10 @@
+[filament]
+name = BoXZY ABS 6-13-16 Filament Settings
+diameter = 1.75
+multiplierPercent = 100
+printingTemperature = 230
+enableCooling = True
+bedTemperature = 0
+fanSpeedMin = 10
+fanSpeedMax = 50
+minimalLayerTime = 5
