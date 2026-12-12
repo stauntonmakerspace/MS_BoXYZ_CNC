@@ -105,15 +105,19 @@ The bed is unheated as shipped. If the heated-bed upgrade is installed, set a be
 
 ## Laser cutting and engraving
 
-1. **Add BoXZY to LightBurn once.** In the Laser window choose **Devices → Import**, open [BoXZY-LightBurn.lbdev](config/BoXZY-LightBurn.lbdev), then select **BoXZY Laser (G-code Export)**. Repetier-Server keeps the USB connection.
-2. **Save GCode** in millimeters with **Absolute Coords** and the design at the lower left of the workspace. The profile writes BoXZY power commands directly. [Check the first export](docs/Laser_cutting_with_Repetier_Server.md#step-2--check-the-export) before running it. Skip the Python converter.
+### Inkscape to BoXZY
+
+1. **Install once.** Download and extract [BoXZY-Inkscape.zip](tools/inkscape/BoXZY-Inkscape.zip). Copy [boxzy_export.inx](tools/inkscape/boxzy_export.inx) and [boxzy_export.py](tools/inkscape/boxzy_export.py) into Inkscape’s **Preferences → System → User extensions** folder and restart Inkscape.
+2. **Export.** Open the [test SVG](tools/inkscape/boxzy-test.svg). Choose **File → Save a Copy → BoXZY Laser G-code (*.gcode)**. Set power to **0%** for a dry run. [Check the export and prepare your drawing](docs/Laser_cutting_with_Inkscape.md). Inkscape writes BoXZY commands directly for Repetier-Server. No separate converter is needed.
 3. **Home with no head fitted.** Remove any head and send `G28`.
 4. **Fit the laser head** (metal ring flush with the top of the mount) and connect the cable. The console should report that the laser head was detected.
 5. **Focus.** Measure the material thickness and send `G1 Z<50.7 + thickness>`. For 3 mm material, send `G1 Z53.7`.
 6. **Set the origin.** With glasses on, send `M42 L1` to show a low-power aiming dot. Jog to the bottom-left corner of the design, send `M42 L0` to turn the dot off, then send `G92 X0 Y0`.
 7. **Run.** Upload the saved G-code to Repetier-Server, make sure everyone has glasses on, start the job, and stay with the machine.
 
-Starting point for a 2 W diode: 100 % power at 200–400 mm/min, with multiple passes for thicker material. The laser can't cut clear acrylic. Never laser PVC or vinyl.
+### LightBurn alternative
+
+LightBurn 1.1.04 requires the [GRBL converter](docs/Laser_cutting_with_Repetier_Server.md#optional-conversion-for-other-devices). LightBurn added [Custom GCode](https://docs.lightburnsoftware.com/legacy/CustomGCode) in 1.5. With that feature, use **Devices → Import** to load [BoXZY-LightBurn.lbdev](config/BoXZY-LightBurn.lbdev) and [verify the export](docs/Laser_cutting_with_Repetier_Server.md#step-2--check-the-export).
 
 ---
 
@@ -159,6 +163,7 @@ Disconnect the printer in Repetier-Server before flashing.
 | `datasheet/` | Datasheet source: `specs.toml` (specs and their sources), `datasheet.typ` (layout), `assets/`. |
 | `config/slicer/` | **Slicer profiles** (Slic3r/PrusaSlicer `.ini`). |
 | `config/repetier-host-cura/` | Repetier-Host CuraEngine profiles (`.rcp`/`.rcf`). |
+| `tools/inkscape/` | Inkscape laser output extension and sample SVG. |
 | `config/BoXZY-LightBurn.lbdev` | LightBurn device for BoXZY laser export. |
 | `tools/boxzy_laser.py` | Optional converter for standard GRBL or Marlin files. |
 | `tools/freecad/boxzy_post.py` | FreeCAD CAM post processor for BoXZY. `make test` runs the tests for both tools. |

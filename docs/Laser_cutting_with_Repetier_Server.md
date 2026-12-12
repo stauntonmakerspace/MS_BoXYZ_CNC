@@ -9,6 +9,10 @@ This guide covers laser cutting and vector (line) engraving with Repetier-Server
  * `M42 L1`: turn the laser on and hold it at 1 %, as a low-power aiming dot. `M42 L0` turns it off.
  * Arcs (`G2`/`G3`) only fire the laser on their first segment, so they must be converted to straight lines.
 
+**Inkscape users** can [export directly](Laser_cutting_with_Inkscape.md) and continue at step 3 after checking the file.
+
+**LightBurn 1.1.04 cannot use the LightBurn profile.** LightBurn introduced [Custom GCode](https://docs.lightburnsoftware.com/legacy/CustomGCode) in 1.5. To skip Python, upgrade to a version with Custom GCode and verify the first export before running it. If you keep 1.1.04, use the [GRBL conversion workflow](#optional-conversion-for-other-devices). Never send raw GRBL output to stock BoXZY firmware.
+
 The [BoXZY LightBurn device](../config/BoXZY-LightBurn.lbdev) generates this format directly. LightBurn saves the file and Repetier-Server controls the machine over USB. Do not run the converter on this profile’s output.
 
 **Laser safety.** BoXZY's laser is a 2 W, 445 nm (blue) Class 4 diode. Everyone within sight of the machine must wear laser safety glasses rated for 445 nm whenever the laser is on, even at 1 %. Never put your hands in BoXZY while the laser is on. Never leave a cut unattended. Cutting starts fires; keep an extinguisher nearby and ventilate the fumes. Never laser PVC or vinyl.
@@ -35,7 +39,9 @@ Export the actual job and check its coordinates and power before continuing to S
 
 ### Optional conversion for other devices
 
-Only for standard GRBL or Marlin output from other profiles or software, run the following from the repository root.
+In LightBurn 1.1.04, skip the profile import. Create a GRBL device manually with a 165 × 165 mm workspace, lower-left origin and auto-homing off. Use **Absolute Coords** in millimeters and **Save GCode** to export `design.gcode`. Keep Repetier-Server connected to the machine.
+
+For standard GRBL or Marlin output, run the following from the repository root. Use the converted file for both the dry run and the job.
 
 ```sh
 python3 tools/boxzy_laser.py design.gcode -o design.boxzy.gcode
@@ -61,8 +67,8 @@ python3 tools/boxzy_laser.py design.gcode -o design.boxzy.gcode
 
 ## Step 5 — Upload and run
 
- * Upload LightBurn’s `design.gcode` (or `design.boxzy.gcode` for the optional converter) to Repetier-Server.
- * For a dry run, make a copy with all cut powers set to zero (`sed 's/ L[0-9.]*/ L0/g' design.gcode > dry.gcode`). Verify that only zero power remains. Run it to check the path without firing the laser, then send `G1 X0 Y0` to return to the origin.
+ * Upload the direct BoXZY export from Inkscape or LightBurn Custom GCode to Repetier-Server. For LightBurn 1.1.04 upload only the converted `design.boxzy.gcode`.
+ * For an Inkscape dry run, export at 0% power. For other workflows, substitute the actual upload filename in this example and make a copy with all cut powers set to zero (`sed 's/ L[0-9.]*/ L0/g' design.gcode > dry.gcode`). Verify that only zero power remains. Run it to check the path without firing the laser, then send `G1 X0 Y0` to return to the origin.
  * Everyone in the room puts on laser safety glasses. Start the job and stay with the machine.
  * To stop: use the physical e-stop, or Repetier-Server's emergency stop (`M112`), which turns the laser off immediately.
 

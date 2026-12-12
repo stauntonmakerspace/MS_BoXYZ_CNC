@@ -17,6 +17,7 @@ Tutorial:
  * [Using BoXZY with Repetier-Server](Repetier_Server_setup.md) (replaces the discontinued BoXZY Interface)
  * [CNC milling with Repetier-Server](CNC_milling_with_Repetier_Server.md)
  * [CNC milling with FreeCAD](CNC_milling_with_FreeCAD.md) (free CAM, with a BoXZY post processor)
+ * [Inkscape to BoXZY](Laser_cutting_with_Inkscape.md)
  * [Laser cutting with Repetier-Server](Laser_cutting_with_Repetier_Server.md)
 
 Additional BoXZY resources:

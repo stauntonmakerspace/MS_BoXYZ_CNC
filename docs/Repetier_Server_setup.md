@@ -6,7 +6,7 @@ What Repetier-Server covers:
 
  * 3D printing: slice on your computer, upload, print.
  * CNC milling: upload your CAM G-code, set User Home from the console, run. See [CNC milling with Repetier-Server](CNC_milling_with_Repetier_Server.md).
- * Laser cutting and vector engraving: export directly with the [BoXZY LightBurn device](../config/BoXZY-LightBurn.lbdev), then upload and run. See [Laser cutting with Repetier-Server](Laser_cutting_with_Repetier_Server.md).
+ * Laser cutting and vector engraving: export directly from [Inkscape](Laser_cutting_with_Inkscape.md). LightBurn 1.1.04 requires conversion. See [Laser cutting with Repetier-Server](Laser_cutting_with_Repetier_Server.md).
  * Not covered: the BoXZY Interface's image-etching tab (photo rastering). Laser G-code that the BoXZY Interface already generated still runs unchanged.
 
 ## Step 1 — Install Repetier-Server
