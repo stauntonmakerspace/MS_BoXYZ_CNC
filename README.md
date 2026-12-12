@@ -1,58 +1,133 @@
 # BoXZY
 
-The Staunton Makerspaces implmentation of the BoXZY 3-in-1 CNC Mill, Laser cutter/engraver, and 3D printer. 
+The Staunton Makerspace's implementation of the BoXZY 3-in-1 CNC mill, laser cutter/engraver and 3D printer.
 
-## Layout
+- [Building the user manual](#building-the-user-manual)
+- [3D printing](#3d-printing)
+- [Laser cutting and engraving](#laser-cutting-and-engraving)
+- [CNC milling](#cnc-milling)
+- [Firmware](#firmware)
+- [Repository layout](#repository-layout)
+
+All three modes run from **Repetier-Server** in a web browser. It replaces the discontinued BoXZY Interface, and the machine keeps its stock firmware (`BoXZY_Repetier_0.10`). Set it up once with [docs/Repetier_Server_setup.md](docs/Repetier_Server_setup.md).
+
+> **Safety:** keep a hand near the red physical e-stop on the Power Station. It is the only stop that also cuts power to the router. Everyone in the room must wear 445 nm laser safety glasses whenever the laser head is powered.
+
+---
+
+## Building the user manual
+
+The manual is every guide in `docs/` combined into one PDF, with a cover and table of contents.
+
+```sh
+make deps      # one-time: installs typst, pandoc, arduino-cli (Homebrew)
+make manual    # -> build/boxzy-manual.pdf
+```
+
+| Command | Output |
+|---|---|
+| `make manual` | `build/boxzy-manual.pdf`: the user manual |
+| `make datasheet` | `build/boxzy-datasheet.pdf`: 2-page spec sheet and controller pinout |
+| `make` | manual, datasheet and firmware |
+| `make watch` / `make watch-manual` | rebuild the datasheet / manual on every save |
+
+**Editing the manual**
+
+- Edit the Markdown files in `docs/`, then run `make manual` again.
+- To add a chapter, create `docs/<Name>.md` and add `<Name>` to `MANUAL_CHAPTERS` in the `Makefile`. That list also sets the chapter order.
+- Links between docs (`[text](Other_doc.md)`) become clickable links in the PDF. Images go in `docs/images/`.
+- The PDF layout lives in `manual/manual.typ`. The Markdown conversion rules live in `manual/docs.lua`.
+- The datasheet reads its numbers from `datasheet/specs.toml` and from the firmware's `Configuration.h`, so it always matches the firmware in this repo.
+
+---
+
+## 3D printing
+
+**Slicer profile:** [`config/slicer/BoXZY_Slic3r_bundle_2016-06-13.ini`](config/slicer/BoXZY_Slic3r_bundle_2016-06-13.ini). This is the vendor's newest Slic3r bundle, with print, PLA/ABS filament and printer profiles. An older single profile is `config/slicer/BoXZY_Slic3r_2016-01-30.ini`. Details are in [config/README.md](config/README.md).
+
+1. **Import the profile (once).** In PrusaSlicer, choose *File → Import → Import Config Bundle* and pick the `.ini` above. In Slic3r, choose *File → Load Config Bundle*. Then select:
+   - Print: **BoXZY**
+   - Filament: **BoXZY PLA** (188 °C) or **BoXZY ABS** (230 °C)
+   - Printer: **BoXZY**
+2. **Slice** your model and export the G-code. The bed is 165 × 165 mm, with a 0.4 mm nozzle and 1.75 mm filament.
+3. **Prepare the machine.** Fit the 3D printing head and connect its quick-change cable. Level the Leveling Platform; see [3D printing guide](docs/3D_printing_guide.md), steps 2–3.
+4. **Upload** the G-code to Repetier-Server and start the job. The firmware only heats the hotend when it detects the printing head.
+5. **Finish.** Let the hotend cool before you remove the head or the print.
+
+The bed is unheated as shipped. If the heated-bed upgrade is installed, set a bed temperature in the filament profile and flash `make firmware HEATED_BED=1`.
+
+---
+
+## Laser cutting and engraving
+
+BoXZY's firmware sets laser power with its own `L` word (`G1 X50 Y20 L80` means "move with the laser at 80 %"). Standard laser software doesn't write that word, so convert its G-code with `tools/boxzy_laser.py` first.
+
+Full guide: [docs/Laser_cutting_with_Repetier_Server.md](docs/Laser_cutting_with_Repetier_Server.md).
+
+1. **Design and export G-code** from LightBurn (GRBL device), LaserGRBL, Inkscape with a laser plugin, and similar tools. Put the origin at the bottom-left of the design and use millimeters.
+2. **Convert it:**
+   ```sh
+   python3 tools/boxzy_laser.py design.gcode -o design.boxzy.gcode
+   #   --max-power 60   cap power at 60 %
+   #   --s-max 255      if the file's S values run 0–255 (default 1000)
+   ```
+3. **Home with no head fitted.** Remove any head and send `G28`.
+4. **Fit the laser head** (metal ring flush with the top of the mount) and connect the cable. The console should report that the laser head was detected.
+5. **Focus.** Measure the material thickness and send `G1 Z<50.7 + thickness>`. For 3 mm material, send `G1 Z53.7`.
+6. **Set the origin.** With glasses on, send `M42 L1` to show a low-power aiming dot. Jog to the bottom-left corner of the design, send `M42 L0` to turn the dot off, then send `G92 X0 Y0`.
+7. **Run.** Upload `design.boxzy.gcode` to Repetier-Server, make sure everyone has glasses on, start the job, and stay with the machine.
+
+Starting point for a 2 W diode: 100 % power at 200–400 mm/min, with multiple passes for thicker material. The laser can't cut clear acrylic. Never laser PVC or vinyl.
+
+---
+
+## CNC milling
+
+Full guide: [docs/CNC_milling_with_Repetier_Server.md](docs/CNC_milling_with_Repetier_Server.md). Background: [Setting User Home](docs/Setting_User_Home_for_Milling.md), [CNC terminology](docs/CNC_Terminology.md).
+
+1. **Create the G-code** in Fusion 360 with the [BoXZY post processor](https://cam.autodesk.com/hsmposts?p=boxzy). Use one file per tool and no line numbers. Feeds are limited to 2400 mm/min for X/Y and 1200 mm/min for Z.
+2. **Prepare.** Fit a 1/4" bit, keep the router unplugged, remove any head and send `G28`. Lower the platform, then clamp the material with the clamps outside the travel area.
+3. **Insert the Milling Head** nearly flush with the bottom of the mount, and raise the platform until the bit is about 1" above the material.
+4. **Set User Home.**
+   - Jog the bit over your X0/Y0 point and send `G92 X0 Y0`. Send `G1 X0 Y0` to check: the head should not move.
+   - Unclamp the head and let the bit rest on the material. Send `G92 Z0`, then clamp it.
+   - Don't home again after this, or User Home is lost.
+5. **Air pass.** Raise the head about 1" in the mount and run the job. Then send `G1 X0 Y0 Z0`, drop the bit back onto the material, and clamp.
+6. **Mill.** Set the router speed dial, switch it on, and release the e-stop. Start the job with your hand on the e-stop. Pausing in Repetier-Server does not stop the router.
+
+---
+
+## Firmware
+
+Stock firmware is in `firmware/BoXZY/`: KinetiGear's fork of Repetier-Firmware 0.92 (GPLv3), recovered from the community archive. [firmware/README.md](firmware/README.md) covers where it came from and what BoXZY changed.
+
+```sh
+make firmware                    # -> build/firmware/standard/BoXZY.ino.hex
+make firmware HEATED_BED=1       # heated-bed variant
+make upload PORT=/dev/cu.usbmodemXXXX   # BoXZY main power OFF, USB connected
+```
+
+Disconnect the printer in Repetier-Server before flashing.
+
+---
+
+## Repository layout
 
 | Path | What |
 |------|------|
-| `docs/` | User guide in Markdown, imported with history from [mwasilew/boxzy](https://github.com/mwasilew/boxzy) (recovered from the defunct boxzy.dozuki.com wiki). |
-| `manual/` | User-manual PDF build: `manual.typ` (book layout), `docs.lua` (pandoc filter), `lib.typ`. |
-| `datasheet/` | PDF datasheet source: `specs.toml` (facts and sources) and `datasheet.typ` (Typst layout). |
-| `firmware/BoXZY/` | Controller firmware: KinetiGear's fork of Repetier-Firmware (GPLv3). See [firmware/README.md](firmware/README.md). |
-| `config/` | Vendor slicer profiles (Slic3r/PrusaSlicer `.ini`, Repetier-Host Cura). See [config/README.md](config/README.md). |
-| `tools/boxzy_laser.py` | Converts standard laser G-code (M3/M4/S, M106) into BoXZY `L`-word G-code. `make test` runs its tests. |
-| `firmware/eeprom/` | Vendor EEPROM settings files (`.epr`, loadable in Repetier-Host). |
+| `docs/` | User guides (Markdown). Imported with history from [mwasilew/boxzy](https://github.com/mwasilew/boxzy), plus the Repetier-Server guides. |
+| `manual/` | PDF manual build: `manual.typ` (layout), `docs.lua` (pandoc filter), `lib.typ`. |
+| `datasheet/` | Datasheet source: `specs.toml` (specs and their sources), `datasheet.typ` (layout), `assets/`. |
+| `config/slicer/` | **Slicer profiles** (Slic3r/PrusaSlicer `.ini`). |
+| `config/repetier-host-cura/` | Repetier-Host CuraEngine profiles (`.rcp`/`.rcf`). |
+| `tools/boxzy_laser.py` | Laser G-code converter. `make test` runs its tests. |
+| `firmware/BoXZY/` | Controller firmware source. |
+| `firmware/eeprom/` | Vendor EEPROM settings (`.epr`). |
 | `build/` | Build output (git-ignored). |
 
-## Building
-
-```sh
-make deps          # one-time: typst, pandoc, arduino-cli, Arduino AVR core (Homebrew)
-make               # datasheet + manual + firmware
-make manual        # -> build/boxzy-manual.pdf (all docs/ chapters in one PDF)
-make datasheet     # -> build/boxzy-datasheet.pdf
-make watch         # rebuild datasheet on save
-make firmware      # -> build/firmware/standard/BoXZY.ino.hex
-make firmware HEATED_BED=1   # -> build/firmware/heated-bed/BoXZY.ino.hex
-make upload PORT=/dev/cu.usbmodemXXXX   # flash: main power OFF, USB connected
-```
-
-The datasheet reads its motion and laser numbers straight from
-`firmware/BoXZY/Configuration.h`. In `specs.toml`, `{NAME}` stands for
-`#define NAME`, so the datasheet always matches the firmware in the repo. Every
-spec row cites a source from the `[sources]` table.
-
-### User manual
-
-`make manual` converts each `docs/*.md` file to Typst with pandoc, then
-typesets them into one book with a cover, contents and one chapter per doc.
-Chapter order is `MANUAL_CHAPTERS` in the `Makefile`; to add a doc to the
-manual, add it to that list. The filter (`manual/docs.lua`):
-
-- turns links between docs into links within the PDF
-- draws the colour-legend swatches (hosted on via.placeholder.com) as native boxes
-- puts a placeholder where a photo is missing or empty upstream (16 photos; most are in Heated Bed Installation)
-
-## Updating the docs from upstream
-
-`docs/` is a git subtree of `mwasilew/boxzy` (remote `docs-upstream`):
-
-```sh
-make docs-pull
-```
+**Pulling upstream doc changes.** `docs/` is a git subtree of `mwasilew/boxzy` (remote `docs-upstream`). Run `make docs-pull`.
 
 ## Licensing
 
 - `firmware/`: GPLv3, inherited from Repetier-Firmware.
-- `docs/` and `datasheet/assets/`: material copyright KinetiGear LLC, as noted in `docs/README.md`.
+- `docs/`, `config/` and `datasheet/assets/`: vendor material, copyright KinetiGear LLC (see `docs/README.md`).
