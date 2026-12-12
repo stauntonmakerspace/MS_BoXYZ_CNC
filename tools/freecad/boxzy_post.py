@@ -23,6 +23,10 @@ Writes G-code that the BoXZY firmware (Repetier 0.92 fork) accepts safely:
     G1 feed rate; the next cutting move gets its feed back
   * drilling cycles G81/G82/G83 are expanded into G0/G1 moves (the firmware
     has no canned cycles)
+  * helical arcs (G2/G3 that also move Z: Helix holes, helical ramp entries)
+    are split into short G1 moves. The firmware's arcs move X and Y only; it
+    applies the Z of an arc on the next straight move, so a helix would cut
+    a flat circle at the starting height. Flat arcs stay G2/G3.
   * no G28, no G92, no M84: the User Home you set with G92 is preserved
   * the router is switched by hand, so M3/M4/M5 become comments
   * tool changes: one tool per file (error otherwise), or with
@@ -57,6 +61,8 @@ TOOLTIP_ARGS = parser.format_help()
 MAX_LINE = 90  # firmware MAX_CMD_SIZE is 96 including line number and checksum
 FEED_LIMIT_XY = 2400.0  # 40 mm/s
 FEED_LIMIT_Z = 1200.0   # 20 mm/s
+ARC_TOLERANCE = 0.01    # mm, max deviation of a split helix from the true arc
+ARC_MAX_SEGMENT = 1.0   # mm, max length of a split helix segment in XY
 
 # Commands dropped silently (modal settings the firmware doesn't have and that
 # need no translation).
@@ -171,6 +177,49 @@ class BoxzyWriter:
         self.pos = t
         self.known.update(k for k in "XYZ" if k in p)
 
+    def helix(self, name: str, p: dict) -> None:
+        """Split a G2/G3 that changes Z into G1 segments (see module doc)."""
+        if "F" in p and p["F"] > 0:
+            self.cut_f = p["F"] * 60.0
+        if self.cut_f is None:
+            raise PostError(f"{name} without a feed rate: set feeds in the Tool Controller")
+        s, t = dict(self.pos), self.target(p)
+        cw = name == "G2"
+        if "R" in p:
+            dx, dy = t["X"] - s["X"], t["Y"] - s["Y"]
+            d = math.hypot(dx, dy)
+            r = abs(p["R"])
+            if d < 1e-9 or r < d / 2 - 1e-4:
+                raise PostError(f"{name} with R{self.num(p['R'])} cannot reach its end point")
+            h = math.sqrt(max(r * r - d * d / 4, 0.0))
+            side = (-1 if cw else 1) * (-1 if p["R"] < 0 else 1)
+            cx = s["X"] + dx / 2 - side * h * dy / d
+            cy = s["Y"] + dy / 2 + side * h * dx / d
+        else:
+            cx, cy = s["X"] + p.get("I", 0.0), s["Y"] + p.get("J", 0.0)
+        r = math.hypot(s["X"] - cx, s["Y"] - cy)
+        if r < 1e-9:
+            raise PostError(f"{name} with zero radius")
+        a0 = math.atan2(s["Y"] - cy, s["X"] - cx)
+        sweep = math.atan2(t["Y"] - cy, t["X"] - cx) - a0
+        if cw and sweep >= -1e-9:
+            sweep -= 2 * math.pi   # also a full circle (end = start)
+        elif not cw and sweep <= 1e-9:
+            sweep += 2 * math.pi
+        max_angle = 2 * math.acos(1 - ARC_TOLERANCE / r) if r > ARC_TOLERANCE else math.pi / 2
+        n = max(1, math.ceil(abs(sweep) / max_angle), math.ceil(abs(sweep) * r / ARC_MAX_SEGMENT))
+        for k in range(1, n + 1):
+            if k == n:
+                x, y, z = t["X"], t["Y"], t["Z"]
+            else:
+                a = a0 + sweep * k / n
+                x, y = cx + r * math.cos(a), cy + r * math.sin(a)
+                z = s["Z"] + (t["Z"] - s["Z"]) * k / n
+            q = {"X": x, "Y": y, "Z": z}
+            if not self.absolute:
+                q = {ax: q[ax] - self.pos[ax] for ax in "XYZ"}
+            self.cut("G1", q)
+
     def drill(self, name: str, p: dict) -> None:
         if not self.absolute:
             raise PostError("drilling cycles need absolute mode (G90)")
@@ -228,7 +277,11 @@ class BoxzyWriter:
         elif name in ("G2", "G02", "G3", "G03"):
             if "K" in p and "I" not in p and "J" not in p:
                 raise PostError("arcs outside the XY plane (G18/G19) are not supported")
-            self.cut("G2" if name in ("G2", "G02") else "G3", p)
+            name = "G2" if name in ("G2", "G02") else "G3"
+            if "Z" in p and self.target(p)["Z"] != self.pos["Z"]:
+                self.helix(name, p)
+            else:
+                self.cut(name, p)
         elif name in ("G18", "G19"):
             raise PostError(f"{name}: only the XY plane (G17) is supported")
         elif name == "G90":
@@ -320,6 +373,24 @@ def convert(objects, argstring: str = "", title: str = "job") -> tuple[str, list
     return "\n".join(w.lines) + "\n", w.warnings
 
 
+def _job_label(objects) -> str:
+    """Label of the Job the objects belong to, for the file header."""
+    try:
+        import PathScripts.PathUtils as PathUtils
+    except Exception:
+        return "job"
+    for obj in objects:
+        # FreeCAD 26+ passes Postable wrappers; the document object is .source
+        src = getattr(obj, "source", None) or obj
+        try:
+            job = PathUtils.findParentJob(src)
+        except Exception:
+            job = None
+        if job is not None and getattr(job, "Label", ""):
+            return job.Label
+    return "job"
+
+
 def export(objectslist, filename, argstring):
     """FreeCAD legacy post-processor entry point (FreeCAD 0.21, 1.x, 26.x)."""
     try:
@@ -328,7 +399,7 @@ def export(objectslist, filename, argstring):
     except Exception:  # running outside FreeCAD (tests)
         console = None
     try:
-        gcode, warnings = convert(objectslist, argstring)
+        gcode, warnings = convert(objectslist, argstring, _job_label(objectslist))
     except PostError as e:
         if console:
             console.PrintError(f"BoXZY post: {e}\n")

@@ -2,11 +2,13 @@
 --
 -- Run once per chapter with -M chapters="name1 name2 ..." (the manual's
 -- chapter list, without .md). It does the following:
---   * labels the chapter heading <ch-NAME> and drops the other auto-ids
---     (step headings repeat across chapters and would collide)
+--   * labels the chapter heading <ch-NAME>, and prefixes the other
+--     auto-ids with the chapter: <ch-NAME--heading> (step headings repeat
+--     across chapters and would collide otherwise)
 --   * demotes extra H1s, and adds an H1 if the file has none
---   * turns links to other chapters into internal PDF links; links to
---     docs that aren't in the manual become plain text
+--   * turns links to other chapters, and #anchor links within a chapter,
+--     into internal PDF links; links to docs that aren't in the manual
+--     become plain text
 --   * replaces via.placeholder.com colour-swatch images with Typst boxes
 --   * makes local image paths root-relative and groups runs of photos
 --     into a grid via the #photos() helper defined in manual.typ
@@ -74,10 +76,15 @@ local filter = {
     local target, anchor = el.target:match("^([^#]+)%.md(#?.*)$")
     if target then
       if in_manual[target] then
-        el.target = "#ch-" .. target
+        el.target = "#ch-" .. target .. (anchor ~= "" and ("-" .. anchor:gsub("^#", "-")) or "")
         return el
       end
       return el.content -- not in the manual: keep the text
+    end
+    local anchor = el.target:match("^#(.+)$")
+    if anchor then
+      el.target = "#ch-" .. name .. "--" .. anchor
+      return el
     end
     if not el.target:match("^%a+:") and not el.target:match("^#") then
       -- Relative link to a non-doc file (e.g. G-code): name it, since a PDF can't open it.
@@ -104,7 +111,7 @@ function Pandoc(doc)
   })
   doc = doc:walk(filter)
 
-  -- Headings: exactly one H1, labelled; no other ids.
+  -- Headings: exactly one H1, labelled <ch-NAME>; others <ch-NAME--id>.
   local seen_h1 = false
   doc.blocks = doc.blocks:walk({
     Header = function(h)
@@ -113,7 +120,7 @@ function Pandoc(doc)
         h.identifier = "ch-" .. name
       else
         if h.level == 1 then h.level = 2 end
-        h.identifier = ""
+        if h.identifier ~= "" then h.identifier = "ch-" .. name .. "--" .. h.identifier end
       end
       return h
     end,

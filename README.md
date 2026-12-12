@@ -126,9 +126,10 @@ LightBurn 1.1.04 requires the [GRBL converter](docs/Laser_cutting_with_Repetier_
 Full guides: [docs/CNC_milling_with_Repetier_Server.md](docs/CNC_milling_with_Repetier_Server.md) (running the machine) and [docs/CNC_milling_with_FreeCAD.md](docs/CNC_milling_with_FreeCAD.md) (making G-code in FreeCAD). Background: [Setting User Home](docs/Setting_User_Home_for_Milling.md), [CNC terminology](docs/CNC_Terminology.md).
 
 1. **Create the G-code** with either CAM program. Use one file per tool. Feeds are limited to 2400 mm/min for X/Y and 1200 mm/min for Z.
-   - **FreeCAD** (free, open source, macOS/Windows/Linux): copy [`tools/freecad/boxzy_post.py`](tools/freecad/boxzy_post.py) into FreeCAD's macro folder and choose **boxzy** as the Job's post processor. Guide: [docs/CNC_milling_with_FreeCAD.md](docs/CNC_milling_with_FreeCAD.md).
+   - **FreeCAD** (free, open source, macOS/Windows/Linux): copy [`tools/freecad/boxzy_post.py`](tools/freecad/boxzy_post.py) into FreeCAD's macro folder and choose **boxzy** as the Job's post processor. Guide: [docs/CNC_milling_with_FreeCAD.md](docs/CNC_milling_with_FreeCAD.md). New to it? `make freecad-test TOOL=<bit diameter in mm>` builds a [test project](docs/CNC_milling_with_FreeCAD.md#test-project-the-boxzy-test-plate), a small plate that checks orientation, scale and Z zero.
    - **Fusion 360** (free for personal use): use the [BoXZY post processor](https://cam.autodesk.com/hsmposts?p=boxzy), with no line numbers.
    - Don't use FreeCAD's built-in posts (grbl, linuxcnc and so on). Their `( … )` comments, drill cycles and `G28` aren't safe on BoXZY's firmware.
+   - **Check the file** with any CAM program: `python3 tools/freecad/boxzy_gcode_check.py --stock 100x80x6 part.gcode` (board size in mm). It flags commands the firmware can't run, rapids through the material, cuts outside or below the board, and shows the extents and run time.
 2. **Prepare.** Fit a 1/4" bit, keep the router unplugged, remove any head and send `G28`. Lower the platform, then clamp the material with the clamps outside the travel area.
 3. **Insert the Milling Head** nearly flush with the bottom of the mount, and raise the platform until the bit is about 1" above the material.
 4. **Set User Home.**
@@ -166,7 +167,9 @@ Disconnect the printer in Repetier-Server before flashing.
 | `tools/inkscape/` | Inkscape laser output extension and sample SVG. |
 | `config/BoXZY-LightBurn.lbdev` | LightBurn device for BoXZY laser export. |
 | `tools/boxzy_laser.py` | Optional converter for standard GRBL or Marlin files. |
-| `tools/freecad/boxzy_post.py` | FreeCAD CAM post processor for BoXZY. `make test` runs the tests for both tools. |
+| `tools/freecad/boxzy_post.py` | FreeCAD CAM post processor for BoXZY. `make test` runs the tests for all the tools. |
+| `tools/freecad/boxzy_gcode_check.py` | Milling G-code checker: firmware-unsafe commands, extents, depth, run time. |
+| `examples/freecad-test-plate/` | FreeCAD CAM test project; `make freecad-test` builds and checks it. |
 | `firmware/BoXZY/` | Controller firmware source. |
 | `firmware/eeprom/` | Vendor EEPROM settings (`.epr`). |
 | `build/` | Build output (git-ignored). |

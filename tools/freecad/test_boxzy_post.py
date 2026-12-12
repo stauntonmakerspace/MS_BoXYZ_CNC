@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for boxzy_post.py using mock FreeCAD objects. Run: python3 tools/freecad/test_boxzy_post.py"""
 
+import math
 import os
 import sys
 import tempfile
@@ -79,6 +80,42 @@ class TestBoxzyPost(unittest.TestCase):
                          "--allow-toolchange")
         i = body.index("@pause Change to tool T2, re-zero Z with G92 Z0, then resume")
         self.assertEqual(body[i + 1], "G1 X2 F300")  # feed re-sent after the pause
+
+    def test_helix_is_split_into_lines(self):
+        # Full circle of radius 2 about (0, 0), dropping 1 mm: the firmware
+        # ignores Z in arcs, so this must come out as G1 moves.
+        body, _, _ = run(TC + [Cmd("G0", X=2, Y=0, Z=0),
+                               Cmd("G2", X=2, Y=0, Z=-1, I=-2, J=0, K=0, F=5)])
+        moves = body[body.index("G0 X2 Y0 Z0 F2400") + 1:]
+        self.assertFalse(any(m.startswith(("G2", "G3")) for m in moves))
+        self.assertGreater(len(moves), 20)
+        self.assertTrue(moves[0].endswith("F300"))
+        self.assertTrue(moves[-1].startswith("G1 X2 Y0 Z-1"))
+        zs, prev = [], None
+        for m in moves:
+            w = dict((t[0], float(t[1:])) for t in m.split()[1:])
+            self.assertAlmostEqual(math.hypot(w["X"], w["Y"]), 2, delta=0.002)
+            if prev is not None:
+                # clockwise: the cross product of successive points is negative
+                self.assertLess(prev[0] * w["Y"] - prev[1] * w["X"], 0)
+            prev = (w["X"], w["Y"])
+            zs.append(w["Z"])
+        self.assertEqual(zs, sorted(zs, reverse=True))
+
+    def test_helix_r_format(self):
+        # Quarter circle CCW from (10, 0) to (0, 10), R10: centre (0, 0).
+        body, _, _ = run(TC + [Cmd("G0", X=10, Y=0, Z=0),
+                               Cmd("G3", X=0, Y=10, Z=-2, R=10, F=5)])
+        mid = [m for m in body if m.startswith("G1")][len(body) // 4]
+        w = dict((t[0], float(t[1:])) for t in mid.split()[1:])
+        self.assertAlmostEqual(math.hypot(w["X"], w["Y"]), 10, delta=0.002)
+        self.assertGreater(w["X"], 0)
+        self.assertGreater(w["Y"], 0)
+
+    def test_flat_arc_with_z_word_stays_an_arc(self):
+        body, _, _ = run(TC + [Cmd("G0", X=10, Y=0, Z=-1),
+                               Cmd("G3", X=0, Y=10, Z=-1, I=-10, J=0, F=5)])
+        self.assertEqual(body[-1], "G3 X0 Y10 Z-1 I-10 J0 F300")
 
     def test_arcs_ij(self):
         body, _, _ = run(TC + [Cmd("G0", X=10, Y=0, Z=0), Cmd("G3", X=0, Y=10, I=-10, J=0, K=0, F=5)])

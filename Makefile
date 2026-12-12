@@ -6,6 +6,9 @@
 #   make watch           rebuild the datasheet on save
 #   make firmware        build/firmware/BoXZY.ino.hex   (HEATED_BED=1 for heated-bed machines)
 #   make upload PORT=/dev/cu.usbmodemXXXX   flash the controller (main power OFF, USB on)
+#   make test            run the tools' unit tests
+#   make freecad-test    build the FreeCAD CAM test project and check its G-code
+#                        (TOOL=3.1 end mill diameter in mm; TOOL=6.35 for the 1/4" bit)
 #   make deps            install toolchain via Homebrew + Arduino AVR core
 #   make docs-pull       pull upstream changes from mwasilew/boxzy into docs/
 #   make clean
@@ -16,6 +19,8 @@ PANDOC      ?= pandoc
 ARDUINO_CLI ?= arduino-cli
 FQBN        := arduino:avr:mega:cpu=atmega2560
 HEATED_BED  ?= 0
+# FreeCAD's headless command (macOS app bundle, else on PATH as freecadcmd)
+FREECADCMD  ?= $(firstword $(wildcard /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd) freecadcmd)
 
 DATASHEET     := $(BUILD)/boxzy-datasheet.pdf
 DATASHEET_SRC := datasheet/datasheet.typ datasheet/specs.toml $(wildcard datasheet/assets/*)
@@ -51,7 +56,7 @@ FW_BUILD      := $(BUILD)/firmware/$(FW_VARIANT)
 FW_HEX        := $(FW_BUILD)/BoXZY.ino.hex
 
 
-.PHONY: test all datasheet manual watch watch-manual firmware upload deps docs-pull clean
+.PHONY: test freecad-test all datasheet manual watch watch-manual firmware upload deps docs-pull clean
 
 all: datasheet manual firmware
 
@@ -110,6 +115,14 @@ upload: $(FW_HEX)
 test:
 	cd tools && python3 test_boxzy_laser.py
 	python3 tools/freecad/test_boxzy_post.py
+	python3 tools/freecad/test_boxzy_gcode_check.py
+
+# FreeCAD CAM test project: model + Job + boxzy post, then check the G-code.
+FREECAD_TEST := $(BUILD)/freecad-test-plate
+TOOL         ?= 3.1# end mill diameter, mm (6.35 = the 1/4" bit supplied with BoXZY)
+freecad-test:
+	BOXZY_OUT=$(abspath $(FREECAD_TEST)) BOXZY_TOOL_D=$(TOOL) $(FREECADCMD) examples/freecad-test-plate/build_test_plate.py
+	python3 tools/freecad/boxzy_gcode_check.py --stock 100x80x6 $(FREECAD_TEST)/test_plate.gcode
 
 # --- Housekeeping -------------------------------------------------------------------
 deps:
