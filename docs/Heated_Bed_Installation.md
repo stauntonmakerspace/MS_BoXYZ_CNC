@@ -2,7 +2,7 @@
 
 Please check this before installing the heated bed:
 
-[05-06-16 Incorrect ground wiring](Incorrect_wiring.md)
+[05-06-16 Incorrect ground wiring](Incorrect_ground_wiring.md)
 
 Also, please only use shielded wires for the heated bed harness or any wires coming for the heater outputs to avoid EMI.
 
