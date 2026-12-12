@@ -1,0 +1,177 @@
+# BoXZY datasheet data.
+#
+# Facts live here; layout lives in datasheet.typ.
+#
+# * Every row carries `src`, a key into [sources]; the datasheet prints it as a
+#   numbered reference so each value can be traced.
+# * `{NAME}` inside a value is replaced at build time with the value of
+#   `#define NAME` from firmware/BoXZY/Configuration.h (or Repetier.h), so the
+#   datasheet can't drift from the firmware that is actually in the repo.
+
+[meta]
+title = "BoXZY"
+subtitle = "3-in-1 desktop fabrication machine: CNC mill · laser engraver · 3D printer"
+manufacturer = "KinetiGear LLC"
+revision = "0.1"
+status = "Unofficial, community-compiled datasheet"
+
+features = [
+  "One machine, three tool heads: router spindle, diode laser, FFF extruder",
+  "Rigid aluminium frame with ball-screw X/Y axes and NEMA 23 steppers",
+  "165 mm cube work envelope with min/max limit switches on every axis",
+  "Arduino Mega 2560 controller running open (GPLv3) Repetier-based firmware",
+  "Automatic tool-head detection; laser is cut if its head is removed",
+  "Per-pixel laser raster streaming over USB with `L` power words",
+]
+
+[sources]
+fw    = { label = "BoXZY firmware source, build 3019 (firmware/BoXZY)" }
+docs  = { label = "BoXZY Parts and Terminology (docs/)" }
+wire  = { label = "BoXZY Electronics guide #122, main board wiring diagram" }
+make  = { label = "Make: magazine BoXZY review, 2017", url = "https://makezine.com/article/workshop/boxzy-review/" }
+comm  = { label = "Community teardown notes, chappy1978/Boxzy-", url = "https://github.com/chappy1978/Boxzy-" }
+ks    = { label = "BoXZY Kickstarter listing (via Kicktraq)", url = "https://www.kicktraq.com/articles/redirect/19867" }
+
+# ---------------------------------------------------------------------------
+# Spec tables, rendered in order.
+# ---------------------------------------------------------------------------
+
+[[group]]
+name = "Machine"
+rows = [
+  { k = "Work envelope (X × Y × Z)", v = "{X_MAX_LENGTH} × {Y_MAX_LENGTH} × {Z_MAX_LENGTH} mm", src = "fw" },
+  { k = "Frame",               v = "Aerospace-grade aluminium",                         src = "docs" },
+  { k = "Linear drive",        v = "Ball screws on X and Y; Z motor belt-coupled from underneath", src = "docs" },
+  { k = "Work platform",       v = "Drilled milling platform; 3-point sprung leveling plate for print/laser", src = "docs" },
+  { k = "Limit switches",      v = "6 (min and max per axis)",                         src = "docs" },
+  { k = "Noise (max)",         v = "71.3 dB",                                          src = "make" },
+  { k = "Controls on machine", v = "Power switch; e-stop on power supply",              src = "make" },
+]
+
+[[group]]
+name = "Motion"
+rows = [
+  { k = "Motors, X / Y",          v = "NEMA 23, Casun 57SHD4407-23H",                   src = "comm" },
+  { k = "Motor, Z",               v = "NEMA 23, Casun 57SHD4407-28H",                   src = "comm" },
+  { k = "Steps/mm, X / Y / Z",    v = "{XAXIS_STEPS_PER_MM} / {YAXIS_STEPS_PER_MM} / {ZAXIS_STEPS_PER_MM}", src = "fw" },
+  { k = "Max feedrate, X / Y / Z", v = "{MAX_FEEDRATE_X} / {MAX_FEEDRATE_Y} / {MAX_FEEDRATE_Z} mm/s", src = "fw" },
+  { k = "Homing feedrate, X / Y / Z", v = "{HOMING_FEEDRATE_X} / {HOMING_FEEDRATE_Y} / {HOMING_FEEDRATE_Z} mm/s", src = "fw" },
+  { k = "Accel., X / Y / Z",      v = "{MAX_ACCELERATION_UNITS_PER_SQ_SECOND_X} / {MAX_ACCELERATION_UNITS_PER_SQ_SECOND_Y} / {MAX_ACCELERATION_UNITS_PER_SQ_SECOND_Z} mm/s²", src = "fw" },
+  { k = "Travel accel., X / Y / Z", v = "{MAX_TRAVEL_ACCELERATION_UNITS_PER_SQ_SECOND_X} / {MAX_TRAVEL_ACCELERATION_UNITS_PER_SQ_SECOND_Y} / {MAX_TRAVEL_ACCELERATION_UNITS_PER_SQ_SECOND_Z} mm/s²", src = "fw" },
+  { k = "Jerk, XY / Z",           v = "{MAX_JERK} / {MAX_ZJERK} mm/s",                  src = "fw" },
+  { k = "Homing",                 v = "To min switches on all axes (−X, −Y, −Z)",       src = "fw" },
+]
+
+[[group]]
+name = "Electronics"
+rows = [
+  { k = "Controller",       v = "Arduino Mega 2560 (ATmega2560, 16 MHz)",            src = "fw" },
+  { k = "I/O board",        v = "Ultimaker v1.5.7 shield (MOTHERBOARD {MOTHERBOARD})", src = "fw" },
+  { k = "Stepper drivers",  v = "4 × Allegro A4988, Pololu-style carriers",          src = "comm" },
+  { k = "Power supply",     v = "19 V DC, 10.53 A (200 W); 90–130 V AC in",          src = "comm" },
+  { k = "Host link",        v = "USB serial, {BAUDRATE} baud",                       src = "fw" },
+  { k = "Settings storage", v = "On-chip EEPROM, overrides compiled defaults",       src = "fw" },
+  { k = "Untethered jobs",  v = "No; SD card support compiled out",                 src = "fw" },
+]
+
+[[group]]
+name = "Tool head: CNC milling"
+rows = [
+  { k = "Spindle",         v = "Makita router, 1¼ hp",                     src = "make" },
+  { k = "Spindle speed",   v = "10,000–30,000 rpm, set on router dial",     src = "make" },
+  { k = "Head ID",         v = "No sensor fitted: reads ≤ {BOXZY_HEAD_TYPE_MILLING_HEAD_MAX_TEMP_C} °C", src = "fw" },
+]
+
+[[group]]
+name = "Tool head: laser engraving"
+rows = [
+  { k = "Laser module",   v = "2 W, 445 nm diode",                         src = "ks" },
+  { k = "Power control",  v = "8-bit PWM, 0–100 % via `L` words",          src = "fw" },
+  { k = "Raster buffer",  v = "{BOXZY_LASER_MAX_L_ELTS} power values (≈ 0.1 mm/px across X)", src = "fw" },
+  { k = "Head ID",        v = "Shorted sensor input: reads ≥ {BOXZY_HEAD_TYPE_LASER_HEAD_MIN_TEMP_C} °C", src = "fw" },
+  { k = "Safety",         v = "Laser off ≤ {BOXZY_HEAD_TYPE_DEBOUNCE_MS} ms after head removal", src = "fw" },
+]
+
+[[group]]
+name = "Tool head: 3D printing"
+rows = [
+  { k = "Nozzle / filament", v = "0.4 mm / 1.75 mm",                         src = "make" },
+  { k = "Materials",         v = "PLA, ABS, PVA",                            src = "make" },
+  { k = "Hotend",            v = "230 °C rated; firmware cut-off {MAXTEMP} °C", src = "make" },
+  { k = "Extruder",          v = "NEMA 17 (42SHD0424-24B), MK7-style gear, {EXT0_STEPS_PER_MM} steps/mm", src = "comm" },
+  { k = "Bed",               v = "Unheated as shipped; heated-bed option to {HEATED_BED_MAX_TEMP} °C", src = "fw" },
+]
+
+[[group]]
+name = "Software"
+rows = [
+  { k = "Host software", v = "BoXZY Interface; Repetier-Host",                src = "make" },
+  { k = "CAM",           v = "Fusion 360 post, Easel, Inkscape G-code plugin", src = "make" },
+  { k = "Host OS",       v = "Windows, macOS",                                 src = "make" },
+]
+
+# ---------------------------------------------------------------------------
+# Controller pin map (Arduino Mega 2560 pin numbers), from pins.h
+# (MOTHERBOARD 37 / ULTIMAKER_157) and BoXZYLaser.cpp.
+# ---------------------------------------------------------------------------
+[[pin]]
+fn = "X step / dir / enable"
+pins = "D25 / D23 / D27"
+[[pin]]
+fn = "Y step / dir / enable"
+pins = "D31 / D33 / D29"
+[[pin]]
+fn = "Z step / dir / enable"
+pins = "D37 / D39 / D35"
+[[pin]]
+fn = "Extruder step / dir / enable"
+pins = "D43 / D45 / D41"
+[[pin]]
+fn = "X min / max switch"
+pins = "D22 / D24"
+[[pin]]
+fn = "Y min / max switch"
+pins = "D26 / D28"
+[[pin]]
+fn = "Z min / max switch"
+pins = "D30 / D32"
+[[pin]]
+fn = "Laser PWM (fan output)"
+pins = "D7"
+[[pin]]
+fn = "Hotend heater / laser cooling fan"
+pins = "D2"
+[[pin]]
+fn = "Hotend thermistor / head ID"
+pins = "A8"
+[[pin]]
+fn = "Heated bed heater / thermistor"
+pins = "D4 / A10"
+[[pin]]
+fn = "PSU on / status LED"
+pins = "D12 / D13"
+
+# ---------------------------------------------------------------------------
+# Main board connectors, from the BoXZY Electronics wiring diagram.
+# ---------------------------------------------------------------------------
+[[connector]]
+name = "X / Y / Z motor"
+desc = "4-wire stepper headers, one A4988 each"
+[[connector]]
+name = "Filament drive"
+desc = "4-wire extruder stepper header (optional)"
+[[connector]]
+name = "3D printer / laser power"
+desc = "Tool-head power output"
+[[connector]]
+name = "Limit switches"
+desc = "X/Y/Z min and max; pulled up, inverted logic"
+[[connector]]
+name = "Accessory input"
+desc = "2-wire input from the attachment head"
+[[connector]]
+name = "Extruder power"
+desc = "Screw terminals, heater output"
+[[connector]]
+name = "Fans"
+desc = "2-pin header, electronics enclosure fans"
