@@ -1,9 +1,6 @@
 # BoXZY
 
-Documentation, datasheet and controller firmware for the BoXZY 3-in-1 desktop
-fabrication machine (CNC mill, laser engraver, 3D printer) from KinetiGear LLC.
-This is an unofficial, community-maintained repository with no affiliation to
-the manufacturer.
+The Staunton Makerspaces implmentation of the BoXZY 3-in-1 CNC Mill, Laser cutter/engraver, and 3D printer. 
 
 ## Layout
 
