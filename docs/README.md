@@ -14,6 +14,9 @@ Tutorial:
  * [End mills and bits](End_Mills_and_Bits_for_Milling_with_BoXZY.md)
  * [Laser etching guide](Laser_etching_guide.md)
  * [Heated bed installation](Heated_Bed_Installation.md)
+ * [Using BoXZY with Repetier-Server](Repetier_Server_setup.md) (replaces the discontinued BoXZY Interface)
+ * [CNC milling with Repetier-Server](CNC_milling_with_Repetier_Server.md)
+ * [Laser cutting with Repetier-Server](Laser_cutting_with_Repetier_Server.md)
 
 Additional BoXZY resources:
  * [Dust collection hood](https://www.myminifactory.com/object/3d-print-boxzy-cnc-dust-boot-makita-rt0701-trim-router-55369)

@@ -14,6 +14,16 @@
 #set par(leading: 0.6em, spacing: 0.9em)
 #show raw: set text(font: ("Menlo", "DejaVu Sans Mono"), size: 0.92em)
 #show link: it => if type(it.dest) == str { text(fill: accent, it) } else { it }
+// Markdown tables (pandoc wraps them in a centered figure).
+#show figure.where(kind: table): set align(left)
+#set table(
+  stroke: (x, y) => (bottom: 0.4pt + rule, top: if y == 0 { 0.8pt + rule }),
+  inset: (x: 5pt, y: 4pt),
+  fill: (x, y) => if y == 0 { rgb("#f2f2f4") },
+)
+#show table: set align(left)
+#show table.cell.where(y: 0): set text(weight: "bold")
+#show table.hline: none
 #set list(spacing: 0.75em, marker: (text(fill: accent, sym.bullet), text(fill: muted, sym.dash.en)))
 
 // Chapter (H1) and step (H2) headings.

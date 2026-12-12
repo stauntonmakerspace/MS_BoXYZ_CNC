@@ -25,6 +25,7 @@ When you’re new to the interface, it’s really easy to accidentally change se
 
  * The BoXZY Interface is how you will control your BoXZY
  * You must be logged into Windows as an administrator to download and use BoXZY Interface, or the BoXZY Interface will not populate with BoXZY's settings. Please follow these directions carefully to install the Interface correctly
+   * **Note (2026):** the BoXZY Interface is discontinued and the download links below no longer work. Use Repetier-Server instead: see [Using BoXZY with Repetier-Server](Repetier_Server_setup.md).
    * [Download the BoXZY Interface here!](https://drive.google.com/file/d/0B0gOyqLrz4L-TG14T2d5REdyUmc/view?usp=sharing)
       * [BoXZY interface 2.0.1](https://drive.google.com/file/d/0B0gOyqLrz4L-ZEcxQ2E2dnVsTlU/view?mc_cid=ac5bc3194c&mc_eid=5116e89b37)
  * Locate the BoXZY Interface file you just downloaded. Right click on the file and select ''Open"
