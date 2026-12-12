@@ -72,5 +72,3 @@ void disable_laser(void)
     set_laser(0);
     shut_fan_off();
 }
-
-

@@ -1206,4 +1206,3 @@ void ui_check_slow_keys(int &action) {}
 extern void beep(uint8_t duration,uint8_t count);
 
 #endif
-
