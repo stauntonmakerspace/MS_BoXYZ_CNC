@@ -129,6 +129,8 @@ The test plate is a small part that uses every step of this guide. It's quick to
 
 The files are in `examples/freecad-test-plate/`. The script `build_test_plate.py` builds the whole project (model, Job, tool and operations) and posts it, so the result is the same on every computer.
 
+A ready-made program for a 3.1 mm bit is in the same folder: `test_plate_3.1mm.gcode`. To cut the plate with that bit, you can skip steps 1 and 2 and upload that file. For any other bit, build your own (step 1).
+
 ### 1. Build the project
 
 From the repository folder, give the diameter of your end mill in mm:
