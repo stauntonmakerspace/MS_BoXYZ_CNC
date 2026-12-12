@@ -1,7 +1,8 @@
-# BoXZY build: datasheet PDF and controller firmware.
+# BoXZY build: datasheet PDF, user manual PDF and controller firmware.
 #
-#   make                 build everything (datasheet + firmware)
+#   make                 build everything (datasheet + manual + firmware)
 #   make datasheet       build/boxzy-datasheet.pdf
+#   make manual          build/boxzy-manual.pdf  (all docs/ chapters in one PDF)
 #   make watch           rebuild the datasheet on save
 #   make firmware        build/firmware/BoXZY.ino.hex   (HEATED_BED=1 for heated-bed machines)
 #   make upload PORT=/dev/cu.usbmodemXXXX   flash the controller (main power OFF, USB on)
@@ -11,21 +12,44 @@
 
 BUILD       := build
 TYPST       ?= typst
+PANDOC      ?= pandoc
 ARDUINO_CLI ?= arduino-cli
 FQBN        := arduino:avr:mega:cpu=atmega2560
 HEATED_BED  ?= 0
 
 DATASHEET     := $(BUILD)/boxzy-datasheet.pdf
 DATASHEET_SRC := datasheet/datasheet.typ datasheet/specs.toml $(wildcard datasheet/assets/*)
+# Manual chapter order (docs/<name>.md). Docs not listed here are left out.
+MANUAL_CHAPTERS := \
+  01_Boxzy_safe_use \
+  Preparing_to_use_BoXZY \
+  11_Un_boxing_your_Bozxy \
+  Boxzy_parts_and_terminology \
+  12_setting_up_your_Boxzy \
+  13_using_your_Boxzy \
+  3D_printing_guide \
+  CNC_milling_with_Boxzy \
+  CNC_Terminology \
+  Setting_User_Home_for_Milling \
+  End_Mills_and_Bits_for_Milling_with_BoXZY \
+  Laser_etching_guide \
+  Heated_Bed_Installation \
+  Upgrading_firmware \
+  Incorrect_ground_wiring
+MANUAL        := $(BUILD)/boxzy-manual.pdf
+MANUAL_DIR    := $(BUILD)/manual
+MANUAL_FRAGS  := $(MANUAL_CHAPTERS:%=$(MANUAL_DIR)/%.typ)
+
 FW_DIR        := firmware/BoXZY
 FW_SRC        := $(wildcard $(FW_DIR)/*.cpp $(FW_DIR)/*.h $(FW_DIR)/*.ino)
 FW_VARIANT    := $(if $(filter 1,$(HEATED_BED)),heated-bed,standard)
 FW_BUILD      := $(BUILD)/firmware/$(FW_VARIANT)
 FW_HEX        := $(FW_BUILD)/BoXZY.ino.hex
 
-.PHONY: all datasheet watch firmware upload deps docs-pull clean
 
-all: datasheet firmware
+.PHONY: all datasheet manual watch watch-manual firmware upload deps docs-pull clean
+
+all: datasheet manual firmware
 
 # --- Datasheet ----------------------------------------------------------------
 datasheet: $(DATASHEET)
@@ -39,6 +63,27 @@ $(DATASHEET): $(DATASHEET_SRC) $(FW_DIR)/Configuration.h $(FW_DIR)/Repetier.h
 watch:
 	@mkdir -p $(BUILD)
 	$(TYPST) watch --root . datasheet/datasheet.typ $(DATASHEET)
+
+# --- Manual -----------------------------------------------------------------------
+manual: $(MANUAL)
+
+# One Typst fragment per chapter; docs.lua fixes links, images and headings.
+$(MANUAL_DIR)/%.typ: docs/%.md manual/docs.lua Makefile
+	@mkdir -p $(@D)
+	@echo "pandoc $< -> $@"
+	@$(PANDOC) -f gfm -t typst --lua-filter manual/docs.lua \
+	  -M chapters="$(MANUAL_CHAPTERS)" $< -o $@
+
+$(MANUAL_DIR)/chapters.typ: Makefile
+	@mkdir -p $(@D)
+	@printf '#include "%s.typ"\n' $(MANUAL_CHAPTERS) > $@
+
+$(MANUAL): manual/manual.typ manual/lib.typ $(MANUAL_DIR)/chapters.typ $(MANUAL_FRAGS) $(wildcard docs/images/*)
+	$(TYPST) compile --root . $< $@
+	@echo "==> $@"
+
+watch-manual: $(MANUAL_DIR)/chapters.typ $(MANUAL_FRAGS)
+	$(TYPST) watch --root . manual/manual.typ $(MANUAL)
 
 # --- Firmware ---------------------------------------------------------------------
 firmware: $(FW_HEX)
@@ -59,7 +104,7 @@ upload: $(FW_HEX)
 
 # --- Housekeeping -------------------------------------------------------------------
 deps:
-	brew install typst arduino-cli
+	brew install typst pandoc arduino-cli
 	$(ARDUINO_CLI) core update-index
 	$(ARDUINO_CLI) core install arduino:avr
 

@@ -10,6 +10,7 @@ the manufacturer.
 | Path | What |
 |------|------|
 | `docs/` | User guide in Markdown, imported with history from [mwasilew/boxzy](https://github.com/mwasilew/boxzy) (recovered from the defunct boxzy.dozuki.com wiki). |
+| `manual/` | User-manual PDF build: `manual.typ` (book layout), `docs.lua` (pandoc filter), `lib.typ`. |
 | `datasheet/` | PDF datasheet source: `specs.toml` (facts and sources) and `datasheet.typ` (Typst layout). |
 | `firmware/BoXZY/` | Controller firmware: KinetiGear's fork of Repetier-Firmware (GPLv3). See [firmware/README.md](firmware/README.md). |
 | `firmware/eeprom/` | Vendor EEPROM settings files (`.epr`, loadable in Repetier-Host). |
@@ -18,8 +19,9 @@ the manufacturer.
 ## Building
 
 ```sh
-make deps          # one-time: typst, arduino-cli, Arduino AVR core (Homebrew)
-make               # datasheet + firmware
+make deps          # one-time: typst, pandoc, arduino-cli, Arduino AVR core (Homebrew)
+make               # datasheet + manual + firmware
+make manual        # -> build/boxzy-manual.pdf (all docs/ chapters in one PDF)
 make datasheet     # -> build/boxzy-datasheet.pdf
 make watch         # rebuild datasheet on save
 make firmware      # -> build/firmware/standard/BoXZY.ino.hex
@@ -31,6 +33,17 @@ The datasheet reads its motion and laser numbers straight from
 `firmware/BoXZY/Configuration.h`. In `specs.toml`, `{NAME}` stands for
 `#define NAME`, so the datasheet always matches the firmware in the repo. Every
 spec row cites a source from the `[sources]` table.
+
+### User manual
+
+`make manual` converts each `docs/*.md` file to Typst with pandoc, then
+typesets them into one book with a cover, contents and one chapter per doc.
+Chapter order is `MANUAL_CHAPTERS` in the `Makefile`; to add a doc to the
+manual, add it to that list. The filter (`manual/docs.lua`):
+
+- turns links between docs into links within the PDF
+- draws the colour-legend swatches (hosted on via.placeholder.com) as native boxes
+- puts a placeholder where a photo is missing or empty upstream (16 photos; most are in Heated Bed Installation)
 
 ## Updating the docs from upstream
 
