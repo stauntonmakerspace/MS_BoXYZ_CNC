@@ -3,13 +3,14 @@
 The Staunton Makerspace's implementation of the BoXZY 3-in-1 CNC mill, laser cutter/engraver and 3D printer.
 
 - [Building the user manual](#building-the-user-manual)
+- [Setting up Repetier-Server](#setting-up-repetier-server)
 - [3D printing](#3d-printing)
 - [Laser cutting and engraving](#laser-cutting-and-engraving)
 - [CNC milling](#cnc-milling)
 - [Firmware](#firmware)
 - [Repository layout](#repository-layout)
 
-All three modes run from **Repetier-Server** in a web browser. It replaces the discontinued BoXZY Interface, and the machine keeps its stock firmware (`BoXZY_Repetier_0.10`). Set it up once with [docs/Repetier_Server_setup.md](docs/Repetier_Server_setup.md).
+All three modes run from **Repetier-Server** in a web browser. It replaces the discontinued BoXZY Interface, and the machine keeps its stock firmware (`BoXZY_Repetier_0.10`). Set it up once; see [Setting up Repetier-Server](#setting-up-repetier-server).
 
 > **Safety:** keep a hand near the red physical e-stop on the Power Station. It is the only stop that also cuts power to the router. Everyone in the room must wear 445 nm laser safety glasses whenever the laser head is powered.
 
@@ -38,6 +39,34 @@ make manual    # -> build/boxzy-manual.pdf
 - Links between docs (`[text](Other_doc.md)`) become clickable links in the PDF. Images go in `docs/images/`.
 - The PDF layout lives in `manual/manual.typ`. The Markdown conversion rules live in `manual/docs.lua`.
 - The datasheet reads its numbers from `datasheet/specs.toml` and from the firmware's `Configuration.h`, so it always matches the firmware in this repo.
+
+---
+
+## Setting up Repetier-Server
+
+Do this once per server. Full walk-through: [docs/Repetier_Server_setup.md](docs/Repetier_Server_setup.md).
+
+1. **Install** Repetier-Server (the free edition is fine) on a Raspberry Pi plugged into BoXZY's USB port, or on a Mac or PC. Open `http://<server-address>:3344`.
+2. **Run the wizard.** Click **+ Add new Printer** and enter:
+
+   | Wizard step | Setting |
+   |---|---|
+   | 1 Naming | `BoXZY` |
+   | 2 Connecting printer | Firmware **Repetier-Firmware**, **Serial Connection**, port `/dev/serial/by-id/usb-...` (Pi) or `/dev/cu.usbmodem...` (Mac), baud **115200**, input buffer **127** |
+   | 3 Geometry | Cartesian; X, Y and Z each 0–165 mm; home at X min, Y min, Z min |
+   | 4 Extruders and bed | 1 extruder, 1.75 mm filament, heated bed **No** (unless upgraded) |
+   | 5 Features | Fan **Yes**; software power switching **No** → **Finish Wizard** |
+
+3. **Check the printer settings**, then click **Save Configuration**:
+   - protocol **ASCII**, not binary (binary can't carry BoXZY's `L` laser word)
+   - extruder max temperature 230 °C
+   - manual move speeds XY 2400 mm/min, Z 1200 mm/min
+   - **G-Codes → Event Dependent: leave empty.** An automatic `G28` there would wipe the User Home you set for CNC and laser work.
+4. **Verify.**
+   - Connect, then send `M115` in the console. It should reply `FIRMWARE_NAME:BoXZY_Repetier_0.10`.
+   - Open **Printer EEPROM** and check steps/mm (160/160/320) and the 165 mm lengths.
+   - Click **Export EEPROM Data** to keep a backup.
+   - Send `G28` with no head fitted and check that all three axes home.
 
 ---
 
