@@ -13,6 +13,8 @@ the manufacturer.
 | `manual/` | User-manual PDF build: `manual.typ` (book layout), `docs.lua` (pandoc filter), `lib.typ`. |
 | `datasheet/` | PDF datasheet source: `specs.toml` (facts and sources) and `datasheet.typ` (Typst layout). |
 | `firmware/BoXZY/` | Controller firmware: KinetiGear's fork of Repetier-Firmware (GPLv3). See [firmware/README.md](firmware/README.md). |
+| `config/` | Vendor slicer profiles (Slic3r/PrusaSlicer `.ini`, Repetier-Host Cura). See [config/README.md](config/README.md). |
+| `tools/boxzy_laser.py` | Converts standard laser G-code (M3/M4/S, M106) into BoXZY `L`-word G-code. `make test` runs its tests. |
 | `firmware/eeprom/` | Vendor EEPROM settings files (`.epr`, loadable in Repetier-Host). |
 | `build/` | Build output (git-ignored). |
 

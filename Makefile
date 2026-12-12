@@ -34,6 +34,9 @@ MANUAL_CHAPTERS := \
   End_Mills_and_Bits_for_Milling_with_BoXZY \
   Laser_etching_guide \
   Heated_Bed_Installation \
+  Repetier_Server_setup \
+  CNC_milling_with_Repetier_Server \
+  Laser_cutting_with_Repetier_Server \
   Upgrading_firmware \
   Incorrect_ground_wiring
 MANUAL        := $(BUILD)/boxzy-manual.pdf
@@ -47,7 +50,7 @@ FW_BUILD      := $(BUILD)/firmware/$(FW_VARIANT)
 FW_HEX        := $(FW_BUILD)/BoXZY.ino.hex
 
 
-.PHONY: all datasheet manual watch watch-manual firmware upload deps docs-pull clean
+.PHONY: test all datasheet manual watch watch-manual firmware upload deps docs-pull clean
 
 all: datasheet manual firmware
 
@@ -101,6 +104,10 @@ upload: $(FW_HEX)
 	@test -n "$(PORT)" || { echo "Set PORT, e.g. make upload PORT=/dev/cu.usbmodem1101 (see: arduino-cli board list)"; exit 1; }
 	@echo "BoXZY main power must be OFF; USB connected. Uploading $(FW_VARIANT) build to $(PORT)..."
 	$(ARDUINO_CLI) upload --fqbn $(FQBN) --port $(PORT) --input-dir $(abspath $(FW_BUILD))
+
+# --- Tools -----------------------------------------------------------------------
+test:
+	cd tools && python3 test_boxzy_laser.py
 
 # --- Housekeeping -------------------------------------------------------------------
 deps:
