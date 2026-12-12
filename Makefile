@@ -36,6 +36,7 @@ MANUAL_CHAPTERS := \
   Heated_Bed_Installation \
   Repetier_Server_setup \
   CNC_milling_with_Repetier_Server \
+  CNC_milling_with_FreeCAD \
   Laser_cutting_with_Repetier_Server \
   Upgrading_firmware \
   Incorrect_ground_wiring
@@ -108,6 +109,7 @@ upload: $(FW_HEX)
 # --- Tools -----------------------------------------------------------------------
 test:
 	cd tools && python3 test_boxzy_laser.py
+	python3 tools/freecad/test_boxzy_post.py
 
 # --- Housekeeping -------------------------------------------------------------------
 deps:

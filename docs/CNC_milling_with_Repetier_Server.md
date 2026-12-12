@@ -6,7 +6,7 @@ Wherever this guide says to send a command, type it into the Repetier-Server con
 
 ## Step 1 — Create the G-code
 
- * In Fusion 360, use the [BoXZY post processor](https://cam.autodesk.com/hsmposts?p=boxzy) from the Autodesk post library. Post each tool as a separate file. BoXZY has no tool changer, and the Z offset must be reset after every tool change.
+ * In Fusion 360, use the [BoXZY post processor](https://cam.autodesk.com/hsmposts?p=boxzy) from the Autodesk post library. For free CAM, use FreeCAD with this repository's BoXZY post processor; see [CNC milling with FreeCAD](CNC_milling_with_FreeCAD.md). Post each tool as a separate file. BoXZY has no tool changer, and the Z offset must be reset after every tool change.
  * BoXZY G-code rules (from [CNC Terminology](CNC_Terminology.md)):
    * No line numbers in the file. Turn off sequence numbers in the post options. Repetier-Server adds its own line numbers and checksums while sending; that is fine.
    * Put spaces between words (`G1 X10 Y5`, not `G1X10Y5`).
