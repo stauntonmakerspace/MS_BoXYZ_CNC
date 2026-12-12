@@ -12,6 +12,22 @@ The Staunton Makerspace's implementation of the BoXZY 3-in-1 CNC mill, laser cut
 
 All three modes run from **Repetier-Server** in a web browser. It replaces the discontinued BoXZY Interface, and the machine keeps its stock firmware (`BoXZY_Repetier_0.10`). Set it up once; see [Setting up Repetier-Server](#setting-up-repetier-server).
 
+### Machine axes
+
+BoXZY's axes are turned 90° from what most software assumes:
+
+| Axis | Moves | + direction |
+|---|---|---|
+| **X** | front ↔ back | toward the **front** (toward you) |
+| **Y** | left ↔ right | to the **right** |
+| **Z** | the platform | **down**, away from the tool |
+
+- **Machine Home** (`G28`, 0/0/0) is the **back-left** corner, with the platform all the way up.
+- Repetier-Server's jog arrows and preview show the machine **as seen from its left side**. From the front, the X buttons move the head toward and away from you.
+- **In CAM or laser software** (FreeCAD, Fusion, LightBurn and so on), the design's bottom-left corner lands at the machine's **back-left**. The design's right is the machine's front, and its up is the machine's right. Text reads correctly from the machine's left side. To read it from the front, rotate the design 90° counter-clockwise before exporting.
+- **User Home:** set `G92 X0 Y0` at the **back-left corner of your material**, as seen from the front. The job then runs toward the front and to the right.
+- This is a rotation, not a mirror image, so parts don't come out backwards.
+
 > **Safety:** keep a hand near the red physical e-stop on the Power Station. It is the only stop that also cuts power to the router. Everyone in the room must wear 445 nm laser safety glasses whenever the laser head is powered.
 
 ---

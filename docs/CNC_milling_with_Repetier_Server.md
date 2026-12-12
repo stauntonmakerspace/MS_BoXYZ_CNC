@@ -27,7 +27,7 @@ Wherever this guide says to send a command, type it into the Repetier-Server con
 
 ## Step 4 — Set User Home
 
- * **X and Y:** jog until the center of the bit is over your X0/Y0 point, just above the material. Send `G92 X0 Y0`. To verify, send `G1 X0 Y0`; the head must not move. If it moves, jog back and send `G92` again.
+ * **X and Y:** jog until the center of the bit is over your X0/Y0 point, just above the material. Normally this is the **back-left corner** of the material, as seen from the front: +X runs toward the front and +Y to the right, so the job runs from there toward you and to the right. From the front, the X jog buttons move the head toward and away from you. Send `G92 X0 Y0`. To verify, send `G1 X0 Y0`; the head must not move. If it moves, jog back and send `G92` again.
  * **Z:** unclamp the Attachment Mount and let the Milling Head slide down gently until the bit rests on the material. Send `G92 Z0`, then send `G1 Z0` to verify. Clamp the Milling Head firmly.
  * Do not home (`G28`) after this point, or you will lose User Home.
 

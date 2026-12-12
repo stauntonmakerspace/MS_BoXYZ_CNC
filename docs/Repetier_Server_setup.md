@@ -80,7 +80,8 @@ Pausing a job in Repetier-Server stops motion only. It does **not** switch off t
  * Connect, open the **Console** and send `M115`. The reply should include `FIRMWARE_NAME:BoXZY_Repetier_0.10`.
  * Open **Printer EEPROM** (available because the firmware is Repetier-Firmware). Check X and Y steps per mm = 160, Z = 320, and a max length of 165 mm on each axis. Reference copies are in `firmware/eeprom/`.
  * Click **Export EEPROM Data** and keep the file (for example in `firmware/eeprom/`), so the machine's current settings can be restored after a firmware flash.
- * Send `G28` with no head fitted and confirm all three axes home to their minimum switches.
+ * Send `G28` with no head fitted and confirm all three axes home to their minimum switches: the head goes to the back-left and the platform all the way up.
+ * Jog to check directions: **+X moves the head toward the front** and **+Y moves it to the right**. Repetier-Server's controls draw X left-to-right, so they show the machine as seen from its left side. That is normal for BoXZY, not a wiring fault.
  * Fit an attachment head and connect its quick-change cable. The console log should report the detected head (for example "BoXZY Laser Head detected").
 
 ## Step 5 — 3D printing

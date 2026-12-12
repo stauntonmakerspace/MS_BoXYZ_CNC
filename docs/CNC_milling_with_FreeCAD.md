@@ -22,19 +22,24 @@ To run the program on the machine, follow [CNC milling with Repetier-Server](CNC
  * Copy `tools/freecad/boxzy_post.py` from this repository into that directory. The file name must end in `_post.py`.
  * Restart FreeCAD. In *Preferences → CAM → Job Preferences*, select **boxzy** as the default post processor. You can also choose it per Job in step 7.
 
-## Step 2 — Check the machine's axis directions (once)
+## Step 2 — Understand BoXZY's axis directions
 
-FreeCAD and BoXZY must agree on which way +X and +Y point, or parts come out rotated or mirrored.
+BoXZY's axes are turned 90° from FreeCAD's top view:
 
- * In Repetier-Server, home the machine with no head fitted, jog to the middle, then jog **+X 10 mm** and **+Y 10 mm**. Note which way the head moves relative to the front of the machine.
- * Looking down from above, turning from the +X direction to the +Y direction should be **counter-clockwise**, as on FreeCAD's top view. If it is, design normally and orient the model to match the machine's X and Y.
- * If it is clockwise, the machine's axes are mirrored compared with FreeCAD. Mirror the model in Y before creating the Job, and test on scrap. This applies to Fusion 360 output too.
- * Write the directions on the machine (for example, with tape arrows on the frame) so everyone sets up jobs the same way.
+ * **X** moves the head **front ↔ back**: +X is toward the front.
+ * **Y** moves the head **left ↔ right**: +Y is to the right.
+ * Machine Home is the **back-left** corner.
+
+So FreeCAD's top view (X to the right, Y up) shows the part **as seen from the machine's left side**. This is a rotation, not a mirror image, so parts are not reversed. To check on your machine, jog +X 10 mm and +Y 10 mm in Repetier-Server: the head should move toward the front, then to the right.
+
+ * To have the part (for example, engraved text) read correctly from the front of the machine, rotate the model **90° counter-clockwise about Z** in FreeCAD before creating the Job.
+ * Either way, the model's minimum-X, minimum-Y corner is where you set User Home: the **back-left corner of the material**, as seen from the front.
+ * Consider putting tape arrows on the frame ("+X →" toward the front, "+Y →" to the right) so everyone sets up jobs the same way.
 
 ## Step 3 — Model the part
 
  * Model the part in the Part Design (or Part) workbench. Keep it inside BoXZY's 165 × 165 mm travel, minus clamps.
- * Put the model so the corner you will use as **X0 Y0** is at FreeCAD's origin, and the **top of the stock is at Z = 0**. That matches how you set User Home on the machine: `G92 X0 Y0` at the corner, and `G92 Z0` with the bit resting on top of the material.
+ * Put the model so the corner you will use as **X0 Y0** (the back-left of the material on the machine) is at FreeCAD's origin, and the **top of the stock is at Z = 0**. That matches how you set User Home on the machine: `G92 X0 Y0` at the corner, and `G92 Z0` with the bit resting on top of the material.
 
 ## Step 4 — Create the Job
 

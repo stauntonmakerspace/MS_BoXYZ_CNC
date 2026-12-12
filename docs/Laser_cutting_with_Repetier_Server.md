@@ -17,6 +17,7 @@ This guide covers laser cutting and vector (line) engraving with Repetier-Server
 
  * Use any laser software that outputs GRBL- or Marlin-style G-code: LightBurn (GRBL device), LaserGRBL, Inkscape with a laser plugin, Fusion 360 with a laser post, and so on.
  * Set the job origin to the bottom-left of the design, with absolute coordinates in millimeters.
+ * **Orientation:** BoXZY's X axis runs front ↔ back (+X toward the front) and Y runs left ↔ right (+Y to the right). The design's bottom-left lands at the back-left corner of your origin. The design's right side points to the machine's front, and its top points to the machine's right, so it reads correctly from the machine's left side. To read it from the front, rotate the design 90° counter-clockwise in the laser software before exporting.
  * Turn off arc output if the software has that option. The converter linearizes arcs anyway.
  * Use cutting (line) operations. Image or raster engraving is supported by the converter but produces very large files.
  * Starting points on a 2 W diode: 100 % power, 200–400 mm/min, multiple passes for thicker material. Test on scrap first. Clear acrylic and other clear or blue materials do not absorb 445 nm light.
@@ -44,7 +45,7 @@ python3 tools/boxzy_laser.py design.gcode -o design.boxzy.gcode
 ## Step 4 — Set the job origin
 
  * Put on laser safety glasses. Send `M42 L1` to turn on the aiming dot (use `L2` or `L3` if you can't see it).
- * Jog X and Y until the dot sits on the bottom-left corner of where the design should go.
+ * Jog X and Y until the dot sits on the **back-left** corner of where the design should go, as seen from the front. From the front, the X jog buttons move the head toward and away from you.
  * Send `M42 L0` to turn the dot off, then send `G92 X0 Y0` to make this point the origin.
 
 ## Step 5 — Upload and run
