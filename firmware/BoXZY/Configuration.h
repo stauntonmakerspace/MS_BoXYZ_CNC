@@ -180,7 +180,11 @@
 
 // ############# Heated bed configuration ########################
 
+// Build with -DHAVE_HEATED_BED=1 (make firmware HEATED_BED=1) for machines with
+// the heated bed upgrade. Equivalent to vendor build BoXZY_update_3019_Have_heated_Bed.
+#ifndef HAVE_HEATED_BED
 #define HAVE_HEATED_BED 0
+#endif
 #define HEATED_BED_MAX_TEMP 120
 #define SKIP_M190_IF_WITHIN 3
 #define HEATED_BED_SENSOR_TYPE 1
@@ -189,7 +193,11 @@
 #define HEATED_BED_SET_INTERVAL 5000
 #define HEATED_BED_HEAT_MANAGER 0
 #define HEATED_BED_PID_INTEGRAL_DRIVE_MAX 255
+#if HAVE_HEATED_BED
+#define HEATED_BED_PID_INTEGRAL_DRIVE_MIN 255
+#else
 #define HEATED_BED_PID_INTEGRAL_DRIVE_MIN 80
+#endif
 #define HEATED_BED_PID_PGAIN   196
 #define HEATED_BED_PID_IGAIN   33
 #define HEATED_BED_PID_DGAIN 290
