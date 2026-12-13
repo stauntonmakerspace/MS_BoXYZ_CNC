@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+  <name>BoXZY Laser</name>
+  <id>org.stauntonmakerspace.boxzy.laser</id>
+  <label>Exports every visible vector outline once, including locked layers. The page bottom left is the job origin. Check remaining machine travel.</label>
+  <param name="feed" type="int" min="1" max="2400" gui-text="Line speed (mm/min)">300</param>
+  <param name="power" type="int" min="0" max="100" gui-text="Power (%, 0 for dry run)">0</param>
+  <label>Inkscape may remember settings. Check power before each save. Run files through Repetier-Server.</label>
+  <output>
+    <extension>.gcode</extension>
+    <mimetype>text/x-gcode</mimetype>
+    <filetypename>BoXZY Laser G-code (*.gcode)</filetypename>
+    <filetypetooltip>Vector outlines for stock BoXZY Repetier firmware</filetypetooltip>
+    <dataloss>true</dataloss>
+    <savecopyonly>true</savecopyonly>
+  </output>
+  <script>
+    <command location="inx" interpreter="python">boxzy_export.py</command>
+  </script>
+</inkscape-extension>
